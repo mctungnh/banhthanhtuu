@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bánh thành tựu</title>
-<meta name="claude:search" content="Trò chơi hai người trên iPad: nhập thành tựu thành lá cờ bỏ vào cốc, rồi lần lượt kéo cắm lên bánh kem. Có mèo nhảy vòng tròn, nến đung đưa và danh sách thành tựu hai bên.">
+<meta name="claude:search" content="Trò chơi hai người trên iPad: nhập thành tựu thành lá cờ bỏ vào cốc, rồi lần lượt kéo cắm lên bánh kem. Có thể bật camera trước làm nền, mèo nhảy vòng tròn, nến đung đưa và danh sách thành tựu hai bên.">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#f3d5a3;--card:#fff8ec;--ink:#5a2a14;color-scheme:light}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'Patrick Hand',cursive;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{display:block;touch-action:none}
+canvas{display:block;position:relative;touch-action:none}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#top .row{justify-content:center;flex-wrap:wrap}
 .side{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));width:min(290px,31vw);display:flex;flex-direction:column;gap:10px}
 input,button{box-sizing:border-box;font:22px 'Patrick Hand',cursive;color:var(--ink);border-radius:16px}
 input{width:100%;min-width:0;padding:8px 12px;border:4px solid var(--c);background:var(--card);-webkit-user-select:text;user-select:text}
@@ -22,14 +24,15 @@ button:disabled,.type:disabled{opacity:.5}
 ol{margin:0;box-sizing:border-box;max-height:max(90px,calc(100vh - 440px));overflow:auto;padding:8px 10px 8px 34px;background:var(--card);border:4px solid var(--c);border-radius:16px;font-size:21px;touch-action:pan-y;overflow-wrap:anywhere}
 ol:empty::after{content:'Chưa cắm cờ nào';opacity:.55}
 #top{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:32vw;text-align:center;pointer-events:none}
-#clear{pointer-events:auto;font-size:19px}
+#top button{pointer-events:auto;font-size:19px}
 #msg{background:var(--card);border-radius:20px;padding:6px 18px;font-size:24px}
 #go{position:fixed;left:50%;transform:translateX(-50%);font-size:34px;padding:8px 40px;background:#c93a2e;color:#fff;white-space:nowrap}
 </style>
 </head>
 <body>
+<video id="cam" autoplay muted playsinline hidden></video>
 <canvas id="c"></canvas>
-<div id="top"><button id="clear">Chơi lại</button><div id="msg" role="status"></div></div>
+<div id="top"><div class="row"><button id="camBtn">Mở camera</button><button id="clear">Chơi lại</button></div><div id="msg" role="status"></div></div>
 <button id="go">Bắt đầu</button>
 <div id="sides"></div>
 <script type="module">
@@ -157,6 +160,29 @@ function place(){
     f.x+=(tx-f.x)*.2;f.y+=(ty-f.y)*.2;
   }
 }
+function cupArt(side){
+  let seed=side*53+7;const R=()=>(seed=seed*16807%2147483647)/2147483647;
+  const cv=document.createElement('canvas'),m=cv.getContext('2d');cv.width=440;cv.height=264;m.scale(2,2);m.lineCap=m.lineJoin='round';
+  const dot=(a,b,r,col)=>{m.fillStyle=col;m.beginPath();m.arc(a,b,r,0,7);m.fill()};
+  const line=(a,b,c,d,col,t)=>{m.strokeStyle=col;m.lineWidth=t;m.beginPath();m.moveTo(a,b);m.lineTo(c,d);m.stroke()};
+  const q=[[10,20],[60,30],[110,33],[160,30],[210,20],[196,70],[186,116],[110,122],[34,116],[24,70]],body=new Path2D();
+  q.forEach(([a,b],i)=>{const [c,d]=q[(i+1)%q.length];for(let j=0;j<6;j++)body.lineTo(a+(c-a)*j/6+R()*3-1.5,b+(d-b)*j/6+R()*3-1.5)});body.closePath();
+  m.fillStyle=side?'#f7d443':'#2383c4';m.fill(body);
+  m.save();m.clip(body);
+  for(let i=0;i<170;i++){const a=R()*220,b=20+R()*105;line(a,b,a+6+R()*18,b+R()*6-3,i%3?'rgba(255,255,255,.22)':'rgba(120,60,20,.1)',2+R()*5)}
+  m.fillStyle='#ee83a8';m.beginPath();m.moveTo(0,0);m.lineTo(220,0);m.lineTo(220,44);
+  for(let a=220,i=0;a>0;a-=28,i++)m.quadraticCurveTo(a-14,i%2?78:66,a-28,44);
+  m.fill();
+  for(let i=0;i<34;i++){const a=28+R()*164,b=68+R()*40;line(a,b,a+R()*2-1,b+5,['#c93a2e','#fff','#2f7d5b','#e8752f'][i%4],3)}
+  for(const [a,b,col] of [[48,96,side?'#2383c4':'#f7d443'],[170,93,'#e8546b']]){for(let i=0;i<5;i++)dot(a+7*Math.cos(i*1.26),b+7*Math.sin(i*1.26),5.5,col);dot(a,b,4,'#fffaf0')}
+  for(let a=36;a<196;a+=19)dot(a,120,11,'#fffaf0');
+  m.restore();m.strokeStyle='rgba(150,70,40,.75)';m.lineWidth=1.6;m.stroke(body);
+  const rim=[...Array(13)].map((_,i)=>{const t=i/12;return[10+200*t,20+52*t*(1-t),9+R()*2.5]}); // viền kem sò
+  rim.forEach(([a,b,r])=>dot(a,b,r+1.2,'#c98a62'));rim.forEach(([a,b,r])=>dot(a,b,r,'#fffaf0'));
+  rim.forEach(([a,b])=>line(a-4,b,a+3,b-3,'#f3dfc0',2));
+  return cv;
+}
+const CUPS=[0,1].map(cupArt);
 function cup(s){
   const x=cupX(s),y=cupY(),w=200*S,h=96*S,n=waiting(s).length;
   const list=waiting(s).filter(f=>!f.held).sort((a,b)=>b.slot-a.slot);
@@ -166,10 +192,11 @@ function cup(s){
   list.forEach(drawFlag);
   g.save();
   if(started&&turn===s&&n){g.shadowColor='#fff';g.shadowBlur=25+15*Math.sin(performance.now()/200)}
-  g.fillStyle=s?'#eee83a':'#2383c4';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+w/2,y+26*S,x+w,y);
-  g.lineTo(x+w-24*S,y+h);g.lineTo(x+24*S,y+h);g.closePath();g.fill();g.restore();
-  g.fillStyle=s?'#53380a':'#fff';g.font=30*S+"px 'Patrick Hand',cursive";g.textAlign='center';g.textBaseline='middle';
-  g.fillText(started?'Còn '+n+' cờ':mine(s).length+'/'+MAX+' cờ',x+w/2,y+58*S);
+  g.drawImage(CUPS[s],x-10*S,y-20*S,220*S,132*S);g.restore();
+  const text=started?'Còn '+n+' cờ':mine(s).length+'/'+MAX+' cờ';
+  g.font=32*S+"px 'Patrick Hand',cursive";g.textAlign='center';g.textBaseline='middle';g.lineWidth=6*S;g.lineJoin='round';
+  g.strokeStyle=s?'#fffde6':'#0f3d63';g.fillStyle=s?'#53380a':'#fff';
+  g.strokeText(text,x+w/2,y+68*S);g.fillText(text,x+w/2,y+68*S);
 }
 /* đoạn nhạc mừng khi cắm cờ */
 let ac;
@@ -220,6 +247,20 @@ for(const s of [0,1]){
   p.querySelector('.add').onclick=()=>add(s);
   p.querySelector('.type').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)add(s)};
 }
+/* camera trước làm nền, soi gương; chỉ xem, không ghi lại */
+let stream=null;
+function warn(t){const m=$('msg');m.textContent=t;m.hidden=false;setTimeout(ui,6000)}
+$('camBtn').onclick=async()=>{
+  const v=$('cam'),b=$('camBtn');
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=v.srcObject=null;v.hidden=true;b.textContent='Mở camera';return}
+  if(!navigator.mediaDevices?.getUserMedia){warn('Camera chỉ mở được khi trang chạy qua https trên Safari.');return}
+  b.disabled=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    v.srcObject=stream;v.hidden=false;b.textContent='Tắt camera';await v.play();
+  }catch(e){warn(e.name==='NotAllowedError'?'Camera đang bị chặn. Hãy cho phép camera trong Safari.':'Không mở được camera ('+e.name+').')}
+  b.disabled=false;
+};
 $('go').onclick=()=>{document.activeElement.blur();started=true;turn=0;ui()};
 $('clear').onclick=()=>{flags=[];confetti=[];drag=null;started=false;turn=0;lists();ui()};
 document.fonts.load(FONT,'Chữ Việt ặỡự').then(()=>{for(const f of flags)f.art=paint(f.text,f.side)});
